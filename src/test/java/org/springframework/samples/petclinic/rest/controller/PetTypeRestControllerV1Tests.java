@@ -229,6 +229,17 @@ class PetTypeRestControllerV1Tests {
 
     @Test
     @WithMockUser(roles="VET_ADMIN")
+    void testUpdatePetTypeNotFound() throws Exception {
+        given(this.clinicService.findPetTypeById(999)).willReturn(null);
+        ObjectMapper mapper = new ObjectMapper();
+        String newPetTypeAsJSON = mapper.writeValueAsString(petTypeMapper.toPetTypeDto(petTypes.get(0)));
+        this.mockMvc.perform(put("/api/pettypes/999")
+            .content(newPetTypeAsJSON).accept(MediaType.APPLICATION_JSON_VALUE).contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles="VET_ADMIN")
     void testDeletePetTypeSuccess() throws Exception {
     	PetType newPetType = petTypes.get(0);
     	ObjectMapper mapper = new ObjectMapper();
