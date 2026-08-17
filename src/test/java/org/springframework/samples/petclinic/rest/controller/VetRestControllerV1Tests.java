@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.samples.petclinic.mapper.VetMapper;
+import org.springframework.samples.petclinic.model.Specialty;
 import org.springframework.samples.petclinic.model.Vet;
 import org.springframework.samples.petclinic.rest.advice.ExceptionControllerAdvice;
 import org.springframework.samples.petclinic.service.ClinicService;
@@ -37,6 +38,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -65,6 +67,8 @@ class VetRestControllerV1Tests {
 
     private List<Vet> vets;
 
+    private Specialty radiology;
+
     @BeforeEach
     void initVets(){
         this.mockMvc = MockMvcBuilders.standaloneSetup(vetRestControllerV1)
@@ -90,6 +94,10 @@ class VetRestControllerV1Tests {
     	vet.setFirstName("Linda");
     	vet.setLastName("Douglas");
     	vets.add(vet);
+
+    	radiology = new Specialty();
+    	radiology.setId(1);
+    	radiology.setName("radiology");
     }
 
     @Test
@@ -195,6 +203,54 @@ class VetRestControllerV1Tests {
     		.content(newVetAsJSON).accept(MediaType.APPLICATION_JSON_VALUE).contentType(MediaType.APPLICATION_JSON_VALUE))
         	.andExpect(status().isBadRequest());
      }
+
+    @Test
+    @WithMockUser(roles="VET_ADMIN")
+    void testUpdateVetNotFound() throws Exception {
+        given(this.clinicService.findVetById(999)).willReturn(null);
+        ObjectMapper mapper = new ObjectMapper();
+        String newVetAsJSON = mapper.writeValueAsString(vetMapper.toVetDto(vets.get(0)));
+        this.mockMvc.perform(put("/api/vets/999")
+            .content(newVetAsJSON).accept(MediaType.APPLICATION_JSON_VALUE).contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(roles="VET_ADMIN")
+    void testCreateVetWithSpecialtiesSuccess() throws Exception {
+        Vet newVet = vets.get(0);
+        newVet.setId(null);
+        newVet.addSpecialty(radiology);
+        given(this.clinicService.findSpecialtiesByNameIn(Set.of("radiology"))).willReturn(List.of(radiology));
+        ObjectMapper mapper = new ObjectMapper();
+        String newVetAsJSON = mapper.writeValueAsString(vetMapper.toVetDto(newVet));
+
+        this.mockMvc.perform(post("/api/vets")
+            .content(newVetAsJSON).accept(MediaType.APPLICATION_JSON_VALUE).contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.specialties.[0].name").value("radiology"));
+    }
+
+    @Test
+    @WithMockUser(roles="VET_ADMIN")
+    void testUpdateVetWithSpecialtiesSuccess() throws Exception {
+        Vet currentVet = vets.get(0);
+        given(this.clinicService.findVetById(1)).willReturn(currentVet);
+        given(this.clinicService.findSpecialtiesByNameIn(Set.of("radiology"))).willReturn(List.of(radiology));
+        Vet updatedVet = new Vet();
+        updatedVet.setId(1);
+        updatedVet.setFirstName("James");
+        updatedVet.setLastName("Carter II");
+        updatedVet.addSpecialty(radiology);
+        ObjectMapper mapper = new ObjectMapper();
+        String updatedVetAsJSON = mapper.writeValueAsString(vetMapper.toVetDto(updatedVet));
+
+        this.mockMvc.perform(put("/api/vets/1")
+            .content(updatedVetAsJSON).accept(MediaType.APPLICATION_JSON_VALUE).contentType(MediaType.APPLICATION_JSON_VALUE))
+            .andExpect(status().isNoContent())
+            .andExpect(jsonPath("$.lastName").value("Carter II"))
+            .andExpect(jsonPath("$.specialties.[0].name").value("radiology"));
+    }
 
     @Test
     @WithMockUser(roles="VET_ADMIN")
