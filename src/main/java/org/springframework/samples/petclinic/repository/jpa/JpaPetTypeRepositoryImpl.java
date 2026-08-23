@@ -71,21 +71,28 @@ public class JpaPetTypeRepositoryImpl implements PetTypeRepository {
 
 	}
 
-	@SuppressWarnings("unchecked")
 	@Override
 	public void delete(PetType petType) throws DataAccessException {
 		this.em.remove(this.em.contains(petType) ? petType : this.em.merge(petType));
 		Integer petTypeId = petType.getId();
 
-		List<Pet> pets = this.em.createQuery("SELECT pet FROM Pet pet WHERE type.id=" + petTypeId).getResultList();
+		List<Pet> pets = this.em.createQuery("SELECT pet FROM Pet pet WHERE type.id = :typeId", Pet.class)
+			.setParameter("typeId", petTypeId)
+			.getResultList();
 		for (Pet pet : pets){
 			List<Visit> visits = pet.getVisits();
 			for (Visit visit : visits){
-				this.em.createQuery("DELETE FROM Visit visit WHERE id=" + visit.getId()).executeUpdate();
+				this.em.createQuery("DELETE FROM Visit visit WHERE id = :id")
+					.setParameter("id", visit.getId())
+					.executeUpdate();
 			}
-			this.em.createQuery("DELETE FROM Pet pet WHERE id=" + pet.getId()).executeUpdate();
+			this.em.createQuery("DELETE FROM Pet pet WHERE id = :id")
+				.setParameter("id", pet.getId())
+				.executeUpdate();
 		}
-		this.em.createQuery("DELETE FROM PetType pettype WHERE id=" + petTypeId).executeUpdate();
+		this.em.createQuery("DELETE FROM PetType pettype WHERE id = :id")
+			.setParameter("id", petTypeId)
+			.executeUpdate();
 	}
 
 }
