@@ -37,8 +37,12 @@ public class SpringDataSpecialtyRepositoryImpl implements SpecialtyRepositoryOve
 	public void delete(Specialty specialty) {
         this.em.remove(this.em.contains(specialty) ? specialty : this.em.merge(specialty));
 		Integer specId = specialty.getId();
-		this.em.createNativeQuery("DELETE FROM vet_specialties WHERE specialty_id=" + specId).executeUpdate();
-		this.em.createQuery("DELETE FROM Specialty specialty WHERE id=" + specId).executeUpdate();
+		this.em.createNativeQuery("DELETE FROM vet_specialties WHERE specialty_id = :specId")
+			.setParameter("specId", specId)
+			.executeUpdate();
+		this.em.createQuery("DELETE FROM Specialty specialty WHERE id = :specId")
+			.setParameter("specId", specId)
+			.executeUpdate();
 	}
 
 }

@@ -236,6 +236,7 @@ The existing roles are listed below with the corresponding permissions
 * `ADMIN`       -> `UserController`
 
 There is an existing user with the username `admin` and password `admin` that has access to all APIs.
+Change this password before exposing the application outside a local environment.
  In order to add a new user, please make `POST /api/users` request with the following payload:
 
 ```json
@@ -248,6 +249,17 @@ There is an existing user with the username `admin` and password `admin` that ha
     ]
 }
 ```
+
+Passwords are stored BCrypt-hashed; the value sent when creating a user is never returned by the API.
+
+### CORS
+
+Browser origins allowed to call the API are configured with a comma-separated list:
+```properties
+petclinic.cors.allowed-origins=http://localhost:4200,http://localhost:8080
+```
+The default covers the Angular client running locally. Set it to the origins of your own front-ends
+rather than `*`, which would let any site read API responses with the caller's credentials.
 
 ## Working with Petclinic in Eclipse/STS
 

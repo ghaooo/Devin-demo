@@ -35,7 +35,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 @RestController
-@CrossOrigin(exposedHeaders = "errors, content-type")
 @RequestMapping("api")
 public class PetTypeRestControllerV1 implements PettypesApi {
 

@@ -36,8 +36,10 @@ public class SpringDataVisitRepositoryImpl implements VisitRepositoryOverride {
 
 	@Override
 	public void delete(Visit visit) throws DataAccessException {
-		String visitId = visit.getId().toString();
-		this.em.createQuery("DELETE FROM Visit visit WHERE id=" + visitId).executeUpdate();
+		Integer visitId = visit.getId();
+		this.em.createQuery("DELETE FROM Visit visit WHERE id = :visitId")
+			.setParameter("visitId", visitId)
+			.executeUpdate();
         if (em.contains(visit)) {
             em.remove(visit);
         }
